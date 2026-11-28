@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crosslabel-graph-check"
+version = "0.1.0"
+description = "Non-blocking Crosslabel side-check for Microsoft Graph and LLM workflows."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Red Castle Products & Solutions" }]
+keywords = ["microsoft-graph", "crosslabel", "llm", "sharepoint", "outlook"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "httpx>=0.27,<1",
+    "msal>=1.28",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+crosslabel = ["crosslabel @ git+https://github.com/redcastleproducts/crosslabel.git"]
+
+[project.urls]
+Homepage = "https://github.com/redcastleproducts/crosslabel"
+Crosslabel = "https://github.com/redcastleproducts/crosslabel"
+"Crosslabel weights" = "https://huggingface.co/redcastleproducts/crosslabel"
+
+[project.scripts]
+crosslabel-graph-check = "crosslabel_graph_check.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+crosslabel_graph_check = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

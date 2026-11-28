@@ -1,0 +1,24 @@
+{
+  "original_llm_output": "Priya Raman, VP of Operations, approved a Q3 pilot on 12 September 2026. Forty technicians at the Columbus depot will use the new parts-lookup page during October 2026. The pilot is limited to the parts catalog; scheduling and invoicing stay on the current system. Success means cutting average lookup time from 6 minutes to under 2 minutes. Luis Ortega is the depot lead, with two 45-minute training sessions on 6 October and 8 October. The only authorized spend is $18,000 for training backfill. The program will save $4.2 million in FY2027. The CFO signed the expansion to all 12 depots on 2 March 2026.",
+  "flagged_spans": [
+    {
+      "start": 498,
+      "end": 543,
+      "probability": 0.93,
+      "text": "The program will save $4.2 million in FY2027."
+    },
+    {
+      "start": 544,
+      "end": 606,
+      "probability": 0.93,
+      "text": "The CFO signed the expansion to all 12 depots on 2 March 2026."
+    }
+  ],
+  "timestamp": "2026-11-27T02:38:37Z",
+  "model_name": "demo-fixture",
+  "source_id": "demo-document:northwind-q3-pilot",
+  "source_type": "document",
+  "check_status": "ok",
+  "latency_ms": 0,
+  "note": "Check these spans if the output looks wrong"
+}

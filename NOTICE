@@ -1,0 +1,15 @@
+crosslabel-graph-check
+Copyright 2026 Red Castle Products & Solutions
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This repository is a companion to RedCastle Crosslabel. It does not vendor
+that project.
+
+- Crosslabel code and checkpoints: Apache License 2.0, Copyright 2026 Red Castle.
+  https://github.com/redcastleproducts/crosslabel
+  https://huggingface.co/redcastleproducts/crosslabel
+
+Crosslabel's own NOTICE covers its upstream models, code, and datasets. Those
+terms apply when you install and run Crosslabel. This package only calls
+Crosslabel's public Python API.

@@ -1,0 +1,69 @@
+{
+  "sketch": "Power Automate parallel branches",
+  "product": "crosslabel-graph-check",
+  "owner": "Red Castle Products & Solutions",
+  "guarantee": "The main branch completes even when the auxiliary Crosslabel branch times out, errors, or is skipped.",
+  "trigger": {
+    "type": "When a file is created (SharePoint)",
+    "connector": "SharePoint",
+    "tier": "standard"
+  },
+  "branches": [
+    {
+      "name": "main",
+      "depends_on": [],
+      "note": "Nothing in this branch waits on the auxiliary branch. Configure run-after so an auxiliary failure is not a flow failure.",
+      "actions": [
+        {
+          "name": "Get file content",
+          "connector": "SharePoint",
+          "tier": "standard"
+        },
+        {
+          "name": "Summarize with an approved LLM",
+          "connector": "HTTP",
+          "tier": "premium",
+          "note": "Azure OpenAI in an approved US region. The prompt tells the model to use only the file text."
+        },
+        {
+          "name": "Create the summary file or post it to Teams",
+          "connector": "OneDrive, SharePoint, or Teams",
+          "tier": "standard"
+        }
+      ]
+    },
+    {
+      "name": "auxiliary-crosslabel",
+      "depends_on": [],
+      "run_after": "Starts beside the main branch. The main branch has no run-after dependency on this one.",
+      "on_failure": "Write check_status timeout or error and end this branch. Do not fail the flow.",
+      "actions": [
+        {
+          "name": "HTTP POST the source and the answer to a local Crosslabel endpoint",
+          "connector": "HTTP",
+          "tier": "premium",
+          "timeout_seconds": 30,
+          "note": "Crosslabel runs on CPU inside the network. The document is not sent to a third-party checker."
+        },
+        {
+          "name": "Create a side-record item",
+          "connector": "SharePoint",
+          "tier": "standard",
+          "fields": [
+            "Title",
+            "OriginalLlmOutput",
+            "FlaggedSpans",
+            "CheckedAt",
+            "ModelName",
+            "SourceId",
+            "SourceType",
+            "CheckStatus",
+            "LatencyMs",
+            "Note",
+            "Detail"
+          ]
+        }
+      ]
+    }
+  ]
+}
