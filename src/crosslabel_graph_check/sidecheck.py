@@ -6,9 +6,9 @@ The public Crosslabel call, when the package and checkpoints are present, is::
     result = detector.detect(prompt, answer, task_type)
 
 That is ``HallucinationDetector.detect`` from
-https://github.com/redcastleproducts/crosslabel (package 0.1.0). This module
-does not reimplement the detector. ``--demo`` uses ``DemoFixtureChecker``,
-which only flags claims planted in the bundled fixtures.
+https://github.com/redcastleproducts/crosslabel (package 0.1.1, commit
+5f926442). This module does not reimplement the detector. ``--demo`` uses
+``DemoFixtureChecker``, which only flags claims planted in the bundled fixtures.
 
 A hang, a timeout, a missing install, or an exception stays inside the worker.
 The caller keeps the original LLM string either way.
@@ -22,6 +22,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 from .errors import SideCheckSkipped
+from .offsets import OFFSET_UNIT, normalize_span, spans_from_result
 from .records import SIDE_NOTE, SideRecord, SideRecordWriter, Source, utc_now
 
 
@@ -82,6 +83,7 @@ class CrosslabelChecker:
         detector: Any = None,
     ) -> None:
         self.model_name = "crosslabel"
+        self.offset_unit = OFFSET_UNIT
         if detector is not None:
             self._detector = detector
             self._threshold = threshold
@@ -112,17 +114,9 @@ class CrosslabelChecker:
         )
         routed = getattr(result, "model", None) or "general"
         self.model_name = f"crosslabel:{routed}"
-        spans: list[dict[str, Any]] = []
-        for span in getattr(result, "spans", []) or []:
-            spans.append(
-                {
-                    "start": int(span.start),
-                    "end": int(span.end),
-                    "probability": float(span.probability),
-                    "text": span.text,
-                }
-            )
-        return spans
+        offset_unit, raw_spans = spans_from_result(result)
+        self.offset_unit = offset_unit
+        return [normalize_span(answer, span) for span in raw_spans]
 
 
 def build_checker(
@@ -190,20 +184,24 @@ def launch_side_check(
         # join() returns None either way. is_alive() is how you see a timeout.
         worker.join(timeout_s)
         latency_ms = int((time.perf_counter() - started) * 1000)
+        offset_unit = _checker_offset_unit(checker)
         if worker.is_alive():
             record = _make_record(
                 source, answer_snapshot, "timeout", "none", model_name, latency_ms,
                 "Crosslabel side check exceeded the timeout and was abandoned.",
+                offset_unit,
             )
         elif "skipped" in box:
             record = _make_record(
                 source, answer_snapshot, "skipped", "none", model_name, latency_ms, box["skipped"],
+                offset_unit,
             )
         elif "error" in box:
             exc = box["error"]
             record = _make_record(
                 source, answer_snapshot, "error", "none", model_name, latency_ms,
                 f"{type(exc).__name__}: {exc}",
+                offset_unit,
             )
         else:
             spans = box.get("spans") or []
@@ -215,6 +213,7 @@ def launch_side_check(
                 str(box.get("model") or model_name),
                 latency_ms,
                 "",
+                offset_unit,
             )
         try:
             writer.write(record)
@@ -235,6 +234,13 @@ def launch_side_check(
     return job
 
 
+def _checker_offset_unit(checker: Checker) -> str:
+    unit = getattr(checker, "offset_unit", None)
+    if isinstance(unit, str) and unit:
+        return unit
+    return OFFSET_UNIT
+
+
 def _make_record(
     source: Source,
     answer: str,
@@ -243,6 +249,7 @@ def _make_record(
     model_name: str,
     latency_ms: int,
     detail: str,
+    offset_unit: str = OFFSET_UNIT,
 ) -> SideRecord:
     return SideRecord(
         original_llm_output=answer,
@@ -255,4 +262,5 @@ def _make_record(
         latency_ms=latency_ms,
         note=SIDE_NOTE,
         detail=detail,
+        offset_unit=offset_unit or OFFSET_UNIT,
     )

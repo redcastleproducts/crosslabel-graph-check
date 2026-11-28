@@ -14,6 +14,7 @@
       "text": "The CFO signed the expansion to all 12 depots on 2 March 2026."
     }
   ],
+  "offset_unit": "codepoint",
   "timestamp": "2026-11-27T02:38:37Z",
   "model_name": "demo-fixture",
   "source_id": "demo-document:northwind-q3-pilot",

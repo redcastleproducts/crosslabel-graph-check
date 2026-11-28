@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crosslabel-graph-check"
-version = "0.1.0"
+version = "0.1.1"
 description = "Non-blocking Crosslabel side-check for Microsoft Graph and LLM workflows."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -26,7 +26,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
-crosslabel = ["crosslabel @ git+https://github.com/redcastleproducts/crosslabel.git"]
+# Crosslabel 0.1.1, commit 5f926442: code-point spans plus UTF-16 and UTF-8 indexes.
+crosslabel = ["crosslabel @ git+https://github.com/redcastleproducts/crosslabel.git@5f926442d99dd4da54e560562a51118be19fb82e"]
 
 [project.urls]
 Homepage = "https://github.com/redcastleproducts/crosslabel"

@@ -17,6 +17,7 @@ def test_sample_side_record_matches_the_planted_demo():
     assert record["note"] == SIDE_NOTE
     assert record["check_status"] == "ok"
     assert record["model_name"] == "demo-fixture"
+    assert record["offset_unit"] == "codepoint"
     assert record["source_type"] == "document"
     assert record["source_id"] == "demo-document:northwind-q3-pilot"
     for span in record["flagged_spans"]:

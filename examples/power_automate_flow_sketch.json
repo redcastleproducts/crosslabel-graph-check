@@ -53,6 +53,7 @@
             "Title",
             "OriginalLlmOutput",
             "FlaggedSpans",
+            "OffsetUnit",
             "CheckedAt",
             "ModelName",
             "SourceId",

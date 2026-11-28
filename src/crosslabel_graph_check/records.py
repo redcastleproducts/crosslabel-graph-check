@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol, Union
 
+from .offsets import OFFSET_UNIT, ensure_sharepoint_item_fits
+
 SIDE_NOTE = "Check these spans if the output looks wrong"
 
 FlaggedSpans = Union[list, str]
@@ -52,11 +54,13 @@ class SideRecord:
     latency_ms: int
     note: str = SIDE_NOTE
     detail: str = ""
+    offset_unit: str = OFFSET_UNIT
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "original_llm_output": self.original_llm_output,
             "flagged_spans": self.flagged_spans,
+            "offset_unit": self.offset_unit or OFFSET_UNIT,
             "timestamp": self.timestamp,
             "model_name": self.model_name,
             "source_id": self.source_id,
@@ -74,8 +78,14 @@ class SideRecord:
 
         Create these columns on the list (internal names):
 
-        Title, OriginalLlmOutput, FlaggedSpans, CheckedAt, ModelName,
-        SourceId, SourceType, CheckStatus, LatencyMs, Note, Detail.
+        Title, OriginalLlmOutput, FlaggedSpans, OffsetUnit, CheckedAt,
+        ModelName, SourceId, SourceType, CheckStatus, LatencyMs, Note, Detail.
+
+        ``OffsetUnit`` is a single line of text (255 characters). ``FlaggedSpans``
+        is multiple lines of text (63,999 characters) and holds the UTF-16 and
+        UTF-8 indexes inside the span JSON. The record is not written to a Graph
+        open extension or extended property. Directory open extensions are 2 KiB,
+        and this object includes the model output. The list write stays opt-in.
         """
         spans = self.flagged_spans
         span_text = spans if isinstance(spans, str) else json.dumps(spans, ensure_ascii=False)
@@ -85,6 +95,7 @@ class SideRecord:
                 "Title": title,
                 "OriginalLlmOutput": self.original_llm_output,
                 "FlaggedSpans": span_text,
+                "OffsetUnit": self.offset_unit or OFFSET_UNIT,
                 "CheckedAt": self.timestamp,
                 "ModelName": self.model_name,
                 "SourceId": self.source_id,
@@ -134,8 +145,12 @@ class SharePointListWriter:
     list_id: str
 
     def write(self, record: SideRecord) -> None:
+        item = record.to_sharepoint_item()
+        # Read-only Graph use is the default. This POST runs only when a caller
+        # opts into a list. Open extensions and item properties are not written.
+        ensure_sharepoint_item_fits(item)
         url = f"/sites/{self.site_id}/lists/{self.list_id}/items"
-        self.graph.request("POST", url, json=record.to_sharepoint_item())
+        self.graph.request("POST", url, json=item)
 
 
 @dataclass

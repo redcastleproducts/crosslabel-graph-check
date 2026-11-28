@@ -46,6 +46,7 @@ def test_json_and_jsonl_writers(tmp_path):
     JsonFileWriter(path).write(record)
     loaded = json.loads(path.read_text(encoding="utf-8"))
     assert loaded["flagged_spans"][0]["text"] == "xyz"
+    assert loaded["offset_unit"] == "codepoint"
     assert loaded["note"] == SIDE_NOTE
     assert "detail" not in loaded
     assert not path.with_suffix(".json.tmp").exists()
@@ -72,6 +73,7 @@ def test_sharepoint_payload_and_post():
     assert fields["Title"].startswith("crosslabel document")
     assert fields["OriginalLlmOutput"] == "The summary."
     assert json.loads(fields["FlaggedSpans"])[0]["text"] == "The"
+    assert fields["OffsetUnit"] == "codepoint"
     assert fields["CheckedAt"] == "2026-11-27T02:00:00Z"
     assert fields["ModelName"] == "demo-fixture"
     assert fields["SourceId"] == record.source_id

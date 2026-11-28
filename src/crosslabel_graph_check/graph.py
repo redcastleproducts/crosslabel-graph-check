@@ -35,7 +35,7 @@ DEFAULT_SCOPES = (
 )
 GRAPH_DEFAULT_SCOPE = "https://graph.microsoft.com/.default"
 _W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-USER_AGENT = "crosslabel-graph-check/0.1.0"
+USER_AGENT = "crosslabel-graph-check/0.1.1"
 
 
 @dataclass(frozen=True)

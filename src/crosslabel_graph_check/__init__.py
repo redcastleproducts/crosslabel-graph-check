@@ -6,7 +6,7 @@ https://github.com/redcastleproducts/crosslabel
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .records import SIDE_NOTE, SideRecord
 from .workflow import WorkflowResult, run_workflow

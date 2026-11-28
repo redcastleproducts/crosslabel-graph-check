@@ -101,6 +101,7 @@ This is `examples/sample_side_record.json`, from `crosslabel-graph-check --demo 
       "text": "The CFO signed the expansion to all 12 depots on 2 March 2026."
     }
   ],
+  "offset_unit": "codepoint",
   "timestamp": "2026-11-27T02:38:37Z",
   "model_name": "demo-fixture",
   "source_id": "demo-document:northwind-q3-pilot",
@@ -111,9 +112,27 @@ This is `examples/sample_side_record.json`, from `crosslabel-graph-check --demo 
 }
 ```
 
-Offsets are half-open, so `original_llm_output[start:end]` is the flagged text. The `0.93` probability in this file is a fixed demo label, not a Crosslabel score. On a timeout or error the same fields are present, `flagged_spans` is `"none"`, and `detail` says why. `detail` is omitted when it is empty.
+Offsets are half-open, so `original_llm_output[start:end]` is the flagged text. The `0.93` probability in this file is a fixed demo label, not a Crosslabel score. On a timeout or error the same fields are present, `flagged_spans` is `"none"`, and `detail` says why. `detail` is omitted when it is empty. `offset_unit` is always `codepoint`.
 
-A SharePoint list gets the same facts as column values. Create columns with these internal names: `Title`, `OriginalLlmOutput`, `FlaggedSpans`, `CheckedAt`, `ModelName`, `SourceId`, `SourceType`, `CheckStatus`, `LatencyMs`, `Note`, `Detail`. Pass `--side-list-site` and `--side-list-id`. `--side-log path.jsonl` appends one JSON object per line.
+## Span offsets
+
+`start` and `end` are Unicode code points, the same indexes as Python `original_llm_output[start:end]`. Crosslabel 0.1.1 also sends `start_utf16` / `end_utf16` (JavaScript `String.prototype.slice` indexes) and `start_utf8` / `end_utf8` (UTF-8 byte indexes) on every span. This package copies those four fields when the detector provides them. If an older Crosslabel omits them, they are computed from the answer, so a Crosslabel side record always has the same shape. A character above U+FFFF, such as an emoji, is one code point and two UTF-16 code units. The demo fixture's planted claims are ASCII, so its spans leave the extra keys off; the three units would match.
+
+```javascript
+const answer = record.original_llm_output;
+for (const span of record.flagged_spans) {
+  const flagged = answer.slice(span.start_utf16, span.end_utf16);
+  // flagged === span.text
+}
+// "😀 Berlim".slice(2, 8) === " Berli"  // code points are not UTF-16 units
+// "😀 Berlim".slice(3, 9) === "Berlim"
+```
+
+UTF-8 bytes are `Buffer.from(answer, "utf8").subarray(span.start_utf8, span.end_utf8)`.
+
+The SharePoint column for the span JSON is multiple lines of text (63,999 characters). `OffsetUnit` is a single line of text (255 characters); the value is `codepoint`. The four extra integers fit in that span column. The side record is not written to a Graph open extension or extended property. A directory open extension is capped at 2 KiB, and the record includes the full model output. Nothing is posted to Graph unless you pass `--side-list-site` and `--side-list-id`. The default `--write-back` is `local`. The read-only registration scopes (`User.Read`, `Mail.Read`, `Files.Read`, `Sites.Read.All`) stay enough until you opt into a write.
+
+A SharePoint list gets the same facts as column values. Create columns with these internal names: `Title`, `OriginalLlmOutput`, `FlaggedSpans`, `OffsetUnit`, `CheckedAt`, `ModelName`, `SourceId`, `SourceType`, `CheckStatus`, `LatencyMs`, `Note`, `Detail`. Pass `--side-list-site` and `--side-list-id`. `--side-log path.jsonl` appends one JSON object per line.
 
 ## Install
 
@@ -132,7 +151,7 @@ Optional, for a real side check rather than the demo fixture:
 pip install -e ".[crosslabel]"
 ```
 
-That installs the `crosslabel` package from GitHub. It does not download weights. See [Crosslabel checkpoints](#crosslabel-checkpoints).
+That installs Crosslabel 0.1.1 from GitHub (commit `5f926442`). It does not download weights. See [Crosslabel checkpoints](#crosslabel-checkpoints).
 
 ## Microsoft Graph
 
@@ -234,7 +253,7 @@ detector = HallucinationDetector(general_path=..., summary_path=...)
 result = detector.detect(prompt, answer, task_type)  # "Summary" or "QA"
 ```
 
-Each span has `start`, `end`, `probability`, and `text`.
+Each span has `start`, `end`, `probability`, and `text`. From Crosslabel 0.1.1 the detect result also carries `offset_unit` and, on each span, `start_utf16`, `end_utf16`, `start_utf8`, and `end_utf8`. See [Span offsets](#span-offsets).
 
 ## Embedding
 
@@ -343,8 +362,8 @@ Three examples is a smoke test, not a benchmark. Crosslabel is not token-perfect
 
 ### Ran in this package
 
-- `pytest`: 55 tests, all passing. They cover the non-blocking guarantee (a hanging checker and a raising checker leave the summary unchanged and the run finishes on the timeout, not on the hang, including when Secure Mode is holding the action), Graph auth for both flows, document and mail reads, OneDrive and Teams write-back, 429 `Retry-After` and 5xx backoff, LLM adapters for OpenAI, Azure OpenAI, Anthropic, Gemini, and demo, JSON / JSONL / SharePoint list payloads, a `--demo` CLI run, and Secure Mode (hidden HTML, Unicode Tag decode, DOCX vanish, Safe Links, quarantine, and hash-bound release).
-- `crosslabel` **0.1.0** installed from `https://github.com/redcastleproducts/crosslabel.git`. `HallucinationDetector.detect(self, prompt, answer, task_type=None, *, threshold=None)` matches the adapter. A real `HallucinationSpan` / `HallucinationResult` was mapped into a side-record span. Constructing `HallucinationDetector()` with no checkpoint path raises `ValueError`, and the workflow turns that into a skipped side check.
+- `pytest`: 83 tests, all passing with `pip install -e ".[dev,crosslabel]"`. They cover the non-blocking guarantee (a hanging checker and a raising checker leave the summary unchanged and the run finishes on the timeout, not on the hang, including when Secure Mode is holding the action), Graph auth for both flows, document and mail reads, OneDrive and Teams write-back, 429 `Retry-After` and 5xx backoff, LLM adapters for OpenAI, Azure OpenAI, Anthropic, Gemini, and demo, JSON / JSONL / SharePoint list payloads, a `--demo` CLI run, Secure Mode (hidden HTML, Unicode Tag decode, DOCX vanish, Safe Links, quarantine, and hash-bound release), and span offsets (emoji, astral characters, combining marks, and CJK, including the fallback when a detector omits the UTF indexes).
+- `crosslabel` **0.1.1** installed from `https://github.com/redcastleproducts/crosslabel.git` at commit `5f926442`. `HallucinationDetector.detect(self, prompt, answer, task_type=None, *, threshold=None)` matches the adapter. A real `HallucinationSpan` / `HallucinationResult` was mapped into a side-record span, including `offset_unit` and the UTF-16 / UTF-8 indexes. Constructing `HallucinationDetector()` with no checkpoint path raises `ValueError`, and the workflow turns that into a skipped side check.
 - `crosslabel-graph-check --demo` was run. Stdout was the planted summary. The side record is the file in `examples/`.
 
 ### Not run
@@ -364,6 +383,7 @@ A checkout that does not install the optional `crosslabel` extra still runs the 
 | `cli.py` | Arguments, `.env`, stdout = summary, stderr = side check |
 | `workflow.py` | LLM, then hold or write-back; side check already in flight |
 | `sidecheck.py` | Daemon thread, timeout, Crosslabel adapter, demo fixture checker |
+| `offsets.py` | Code-point, UTF-16, and UTF-8 span indexes |
 | `graph.py` | MSAL, reads, write-back, retries |
 | `llm.py` | OpenAI, Anthropic, Gemini, demo, one grounding prompt |
 | `records.py` | Side-record JSON, JSONL, SharePoint fields |
