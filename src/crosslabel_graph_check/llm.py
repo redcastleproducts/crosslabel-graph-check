@@ -253,7 +253,7 @@ def llm_from_env(provider: str, env: Mapping[str, str] | None = None, **kwargs: 
     if name == "gemini":
         return GeminiLlm(
             api_key=env.get("GEMINI_API_KEY", "").strip(),
-            model=env.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+            model=env.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
             base_url=env.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").strip(),
             transport=kwargs.get("transport"),
             sleep=kwargs.get("sleep"),

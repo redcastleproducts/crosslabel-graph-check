@@ -117,7 +117,7 @@ def test_anthropic_and_gemini_ground_on_the_source():
     )
     flash = GeminiLlm(
         api_key="gemini-key",
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         transport=httpx.MockTransport(gemini),
         sleep=lambda _s: None,
     )
@@ -128,7 +128,7 @@ def test_anthropic_and_gemini_ground_on_the_source():
     assert "only facts" in anthropic_seen["body"]["system"].lower()
     assert SOURCE in anthropic_seen["body"]["messages"][0]["content"]
     assert gemini_seen["key"] == "gemini-key"
-    assert gemini_seen["path"].endswith("/models/gemini-2.5-flash:generateContent")
+    assert gemini_seen["path"].endswith("/models/gemini-3.5-flash-lite:generateContent")
     assert "only facts" in gemini_seen["body"]["systemInstruction"]["parts"][0]["text"].lower()
     assert SOURCE in gemini_seen["body"]["contents"][0]["parts"][0]["text"]
 
@@ -168,3 +168,8 @@ def test_llm_from_env_selects_azure_when_configured():
     )
     assert llm.complete(source_text=SOURCE, instruction=INSTRUCTION) == "ok"
     assert "summary-eastus" in seen["url"]
+
+
+def test_gemini_default_model_is_current_flash():
+    llm = llm_from_env("gemini", {"GEMINI_API_KEY": "gemini-key"})
+    assert llm.model == "gemini-3.5-flash-lite"

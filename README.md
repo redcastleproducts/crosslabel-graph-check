@@ -227,7 +227,7 @@ Every remote adapter sends one grounding instruction: answer only from the retri
 | `openai` | `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-4o-mini`), `OPENAI_BASE_URL` |
 | Azure OpenAI | Set `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY`. `AZURE_OPENAI_API_VERSION` defaults to `2024-10-21`. The public OpenAI URL is not called. |
 | `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (default `claude-sonnet-4-5`) |
-| `gemini` | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`). The key is sent as `x-goog-api-key`, not in the URL. |
+| `gemini` | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). The key is sent as `x-goog-api-key`, not in the URL. |
 
 Model names are defaults you can replace with a deployment your tenant has approved. This package does not pin a live catalog.
 
